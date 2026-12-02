@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RINK RECALL — Hockey Rink Word Memory Game</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --rink-border: #555555;
+      --rink-red: #b22b38;
+      --rink-blue: #34779c;
+      --team-blue: #2b3a4a;
+      --team-red: #b52b3b;
+      --bench-fill: #e2e4e7;
+      --bench-stroke: #b8bcc2;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 18px;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      width: 100%;
+      max-width: 1180px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      margin-bottom: 4px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-title {
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--team-blue);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-header-restart {
+      background: #e2e8f0;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 5px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-header-restart:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-header-restart:active {
+      transform: scale(0.97);
+    }
+
+    .badge-pill {
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    /* Main Rink Stage */
+    .stage-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1180px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .rink-card {
+      position: relative;
+      width: 100%;
+      max-height: calc(100vh - 165px);
+      aspect-ratio: 1120 / 610;
+      background: var(--bg-card);
+      border-radius: 18px;
+      box-shadow: var(--shadow-sm);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #e2e8f0;
+    }
+
+    svg#hockeyRink {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* SVG Typography */
+    .pos-label {
+      font-size: 15.5px;
+      font-weight: 700;
+      fill: #22252a;
+      font-family: "Trebuchet MS", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .pointer-line {
+      stroke: #2c3036;
+      stroke-width: 1.6;
+      fill: none;
+    }
+
+    .token-letter {
+      font-size: 21px;
+      font-weight: 800;
+      fill: #ffffff;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      pointer-events: none;
+    }
+
+    .token-order-badge {
+      font-size: 10px;
+      font-weight: 800;
+      fill: #0f172a;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+
+    /* Start Menu Overlay */
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(248, 250, 252, 0.88);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      transition: opacity 0.25s ease;
+    }
+
+    .start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 32px 36px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .menu-box h1 {
+      font-size: 2.1rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--team-blue);
+      margin-bottom: 10px;
+    }
+
+    .menu-box p {
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: #475569;
+      margin-bottom: 22px;
+    }
+
+    .difficulty-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .difficulty-label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #334155;
+    }
+
+    .difficulty-select {
+      width: 100%;
+      max-width: 240px;
+      padding: 11px 16px;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #0f172a;
+      background-color: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      cursor: pointer;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .difficulty-select:focus {
+      border-color: var(--team-blue);
+      box-shadow: 0 0 0 3px rgba(43, 58, 74, 0.16);
+    }
+
+    /* Bottom Control Bar */
+    .bottom-controls {
+      width: 100%;
+      max-width: 1180px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .control-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      padding: 10px 22px;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid #e2e8f0;
+    }
+
+    .category-panel {
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 22px;
+    }
+
+    /* Full-Screen Category Pop-Up Modal */
+    .category-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+      animation: fadeInOverlay 0.2s ease-out;
+    }
+
+    @keyframes fadeInOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .category-modal-card {
+      position: relative;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 22px;
+      padding: 32px 30px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      z-index: 52;
+    }
+
+    .category-modal-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--team-blue);
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .guessed-words-recap {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 22px;
+    }
+
+    .recap-chip {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .category-vertical-list {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .btn-category-vertical {
+      width: 100%;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid #cbd5e1;
+      padding: 14px 20px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-category-vertical:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .final-outcome-heading {
+      font-size: 2.1rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      letter-spacing: 0.02em;
+    }
+
+    .outcome-correct {
+      color: #16a34a;
+    }
+
+    .outcome-wrong {
+      color: #ea580c;
+    }
+
+    .final-outcome-subtext {
+      font-size: 1rem;
+      color: #475569;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .final-modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: 0.03em;
+      padding: 12px 32px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-play {
+      background: linear-gradient(135deg, #2b3a4a 0%, #1e293b 100%);
+      color: #ffffff;
+      font-size: 1.15rem;
+      padding: 14px 50px;
+      box-shadow: 0 6px 18px rgba(43, 58, 74, 0.28);
+    }
+
+    .btn-play:hover {
+      background: linear-gradient(135deg, #36495d 0%, #273549 100%);
+      box-shadow: 0 8px 22px rgba(43, 58, 74, 0.36);
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, #b52b3b 0%, #991b2b 100%);
+      color: #ffffff;
+      padding: 12px 38px;
+      box-shadow: 0 4px 14px rgba(181, 43, 59, 0.28);
+    }
+
+    .btn-next:hover {
+      background: linear-gradient(135deg, #c93244 0%, #ad2032 100%);
+    }
+
+    .btn-confirm {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 11px 28px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-confirm:hover {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    }
+
+    .btn-category {
+      background: #f8fafc;
+      color: #1e293b;
+      border: 2px solid #cbd5e1;
+      padding: 10px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      border-radius: 11px;
+    }
+
+    .btn-category:hover {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    .btn-again {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 24px;
+    }
+
+    .btn-again:hover {
+      background: #1e293b;
+    }
+
+    .btn-menu {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 11px 22px;
+    }
+
+    .btn-menu:hover {
+      background: #cbd5e1;
+    }
+
+    .step-text {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #334155;
+      min-width: 125px;
+      text-align: center;
+    }
+
+    .guess-prompt {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .guess-input {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      outline: none;
+      width: 225px;
+      text-align: center;
+      color: #0f172a;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .guess-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    .result-details {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .result-banner {
+      font-size: 0.96rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .result-correct {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+
+    .result-wrong {
+      background: #ffedd5;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+
+    .result-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 8px 10px 12px;
+      }
+      .rink-card {
+        padding: 6px;
+        border-radius: 12px;
+      }
+      .control-panel {
+        padding: 10px 14px;
+        gap: 10px;
+      }
+      .guess-input {
+        width: 185px;
+        font-size: 0.95rem;
+      }
+      .btn {
+        padding: 10px 20px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="header-bar">
+    <div class="header-title">
+      <span>🏒 RINK RECALL</span>
+      <span class="badge-pill hidden" id="statusBadge"></span>
+    </div>
+    <div class="header-right">
+      <button class="btn-header-restart hidden" id="headerRestartBtn" type="button" title="Return to Main Menu">RESTART</button>
+      <div class="badge-pill" id="scoreBadge">Words: 0/6 | Rounds: 0</div>
+    </div>
+  </header>
+
+  <!-- Center Rink Stage -->
+  <main class="stage-wrapper">
+    <div class="rink-card">
+      <!-- Start Menu Overlay -->
+      <div class="start-overlay" id="startOverlay">
+        <div class="menu-box">
+          <h1>RINK RECALL</h1>
+          <p>
+            Watch the player positions on the ice reveal one letter at a time in random spots.
+            Memorize the letters in order to spell the hidden word!
+          </p>
+          <div class="difficulty-group">
+            <label class="difficulty-label" for="difficultySelect">Word Length</label>
+            <select id="difficultySelect" class="difficulty-select">
+              <option value="3">3 Letters</option>
+              <option value="4" selected>4 Letters</option>
+              <option value="5">5 Letters</option>
+              <option value="6">6 Letters</option>
+              <option value="7">7 Letters</option>
+              <option value="8">8 Letters</option>
+            </select>
+          </div>
+          <div class="difficulty-group">
+            <label class="difficulty-label" for="connectionSelect">Can you guess the connection?</label>
+            <select id="connectionSelect" class="difficulty-select">
+              <option value="on" selected>On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <button class="btn btn-play" id="playBtn" type="button">PLAY</button>
+        </div>
+      </div>
+
+      <!-- Crisp Responsive SVG Ice Hockey Rink -->
+      <svg id="hockeyRink" viewBox="0 0 1120 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ice Hockey Rink Diagram">
+        <defs>
+          <!-- Diagonal hatch patterns for goal nets -->
+          <pattern id="netHatchLeft" width="5" height="5" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#b22b38" stroke-width="1.4" />
+          </pattern>
+          <pattern id="netHatchRight" width="5" height="5" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="5" stroke="#b22b38" stroke-width="1.4" />
+          </pattern>
+          <!-- Clip path for interior of rounded boards -->
+          <clipPath id="rinkClip">
+            <rect x="20" y="55" width="1080" height="500" rx="145" ry="145" />
+          </clipPath>
+        </defs>
+
+        <!-- Top Benches (Left & Right) -->
+        <rect x="268" y="18" width="252" height="37" fill="#e4e5e7" stroke="#b6b9be" stroke-width="1.5" />
+        <rect x="600" y="18" width="252" height="37" fill="#e4e5e7" stroke="#b6b9be" stroke-width="1.5" />
+
+        <!-- Bottom Penalty Boxes & Scorer's Table -->
+        <rect x="338" y="555" width="120" height="37" fill="#e4e5e7" stroke="#b6b9be" stroke-width="1.5" />
+        <rect x="468" y="555" width="184" height="37" fill="#e4e5e7" stroke="#b6b9be" stroke-width="1.5" />
+        <rect x="662" y="555" width="120" height="37" fill="#e4e5e7" stroke="#b6b9be" stroke-width="1.5" />
+
+        <!-- Rink Ice Surface -->
+        <rect x="20" y="55" width="1080" height="500" rx="145" ry="145" fill="#ffffff" />
+
+        <!-- Interior Rink Markings clipped to boards -->
+        <g clip-path="url(#rinkClip)">
+          <!-- Left Goal Line -->
+          <line x1="115" y1="55" x2="115" y2="555" stroke="#b22b38" stroke-width="3.2" />
+
+          <!-- Right Goal Line -->
+          <line x1="1005" y1="55" x2="1005" y2="555" stroke="#b22b38" stroke-width="3.2" />
+
+          <!-- Left Goal Crease -->
+          <path d="M 115 268 L 132 268 A 37 37 0 0 1 132 342 L 115 342 Z"
+                fill="rgba(178, 43, 56, 0.08)" stroke="#b22b38" stroke-width="3.2" />
+
+          <!-- Left Goal Net -->
+          <path d="M 115 282 L 99 282 C 90 282, 90 305, 101 305 C 90 305, 90 328, 99 328 L 115 328 Z"
+                fill="url(#netHatchLeft)" stroke="#b22b38" stroke-width="2.6" />
+
+          <!-- Right Goal Crease -->
+          <path d="M 1005 268 L 988 268 A 37 37 0 0 0 988 342 L 1005 342 Z"
+                fill="rgba(178, 43, 56, 0.08)" stroke="#b22b38" stroke-width="3.2" />
+
+          <!-- Right Goal Net -->
+          <path d="M 1005 282 L 1021 282 C 1030 282, 1030 305, 1019 305 C 1030 305, 1030 328, 1021 328 L 1005 328 Z"
+                fill="url(#netHatchRight)" stroke="#b22b38" stroke-width="2.6" />
+
+          <!-- Left Blue Line -->
+          <line x1="342" y1="55" x2="342" y2="555" stroke="#34779c" stroke-width="6.5" />
+
+          <!-- Right Blue Line -->
+          <line x1="778" y1="55" x2="778" y2="555" stroke="#34779c" stroke-width="6.5" />
+
+          <!-- Center Red Dashed Line -->
+          <line x1="560" y1="55" x2="560" y2="555"
+                stroke="#b22b38" stroke-width="6.5" stroke-dasharray="13 10" stroke-linecap="round" />
+
+          <!-- Center Blue Faceoff Circle & Dot -->
+          <circle cx="560" cy="305" r="56" fill="none" stroke="#34779c" stroke-width="2.8" />
+          <circle cx="560" cy="305" r="5.5" fill="#2b3a4a" />
+
+          <!-- Referee Crease at Bottom Center -->
+          <path d="M 468 555 A 92 78 0 0 1 652 555" fill="none" stroke="#b22b38" stroke-width="3.2" />
+
+          <!-- 4 End-Zone Red Faceoff Circles + Dots + Hash Marks -->
+          <g transform="translate(208, 178)">
+            <circle cx="0" cy="0" r="58" fill="none" stroke="#b22b38" stroke-width="3.2" />
+            <circle cx="0" cy="0" r="6.5" fill="#b22b38" />
+            <line x1="-14" y1="-58" x2="-14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="-58" x2="14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="-14" y1="58" x2="-14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="58" x2="14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+          </g>
+
+          <g transform="translate(208, 432)">
+            <circle cx="0" cy="0" r="58" fill="none" stroke="#b22b38" stroke-width="3.2" />
+            <circle cx="0" cy="0" r="6.5" fill="#b22b38" />
+            <line x1="-14" y1="-58" x2="-14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="-58" x2="14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="-14" y1="58" x2="-14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="58" x2="14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+          </g>
+
+          <g transform="translate(912, 178)">
+            <circle cx="0" cy="0" r="58" fill="none" stroke="#b22b38" stroke-width="3.2" />
+            <circle cx="0" cy="0" r="6.5" fill="#b22b38" />
+            <line x1="-14" y1="-58" x2="-14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="-58" x2="14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="-14" y1="58" x2="-14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="58" x2="14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+          </g>
+
+          <g transform="translate(912, 432)">
+            <circle cx="0" cy="0" r="58" fill="none" stroke="#b22b38" stroke-width="3.2" />
+            <circle cx="0" cy="0" r="6.5" fill="#b22b38" />
+            <line x1="-14" y1="-58" x2="-14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="-58" x2="14" y2="-73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="-14" y1="58" x2="-14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+            <line x1="14" y1="58" x2="14" y2="73" stroke="#b22b38" stroke-width="3.2" />
+          </g>
+
+          <!-- 4 Neutral-Zone Red Faceoff Dots -->
+          <circle cx="378" cy="178" r="8" fill="#b22b38" />
+          <circle cx="378" cy="432" r="8" fill="#b22b38" />
+          <circle cx="742" cy="178" r="8" fill="#b22b38" />
+          <circle cx="742" cy="432" r="8" fill="#b22b38" />
+        </g>
+
+        <!-- Rink Outer Boards Border -->
+        <rect x="20" y="55" width="1080" height="500" rx="145" ry="145"
+              fill="none" stroke="#595a5c" stroke-width="4.2" />
+
+        <!-- Position Labels & Pointer Lines -->
+        <!-- Left Team Labels -->
+        <text x="144" y="86" class="pos-label">Left Defenseman</text>
+        <polyline points="266,81 286,81 331,160" class="pointer-line" />
+
+        <text x="144" y="532" class="pos-label">Right Defenseman</text>
+        <polyline points="274,527 294,527 331,450" class="pointer-line" />
+
+        <text x="190" y="310" class="pos-label" text-anchor="start">Goalie</text>
+
+        <text x="502" y="136" class="pos-label" text-anchor="end">Left Winger</text>
+        <text x="502" y="310" class="pos-label" text-anchor="end">Center</text>
+        <text x="502" y="489" class="pos-label" text-anchor="end">Right Winger</text>
+
+        <!-- Right Team Labels -->
+        <text x="976" y="86" class="pos-label" text-anchor="end">Right Defenseman</text>
+        <polyline points="846,81 826,81 789,160" class="pointer-line" />
+
+        <text x="976" y="532" class="pos-label" text-anchor="end">Left Defenseman</text>
+        <polyline points="854,527 834,527 789,450" class="pointer-line" />
+
+        <text x="930" y="310" class="pos-label" text-anchor="end">Goalie</text>
+
+        <text x="618" y="136" class="pos-label" text-anchor="start">Right Winger</text>
+        <text x="618" y="310" class="pos-label" text-anchor="start">Center</text>
+        <text x="618" y="489" class="pos-label" text-anchor="start">Left Winger</text>
+
+        <!-- 12 Player Position Circles (Populated Dynamically by JS) -->
+        <g id="playersLayer"></g>
+      </svg>
+    </div>
+  </main>
+
+  <!-- Bottom Action & Guess Bar -->
+  <footer class="bottom-controls">
+    <!-- Step 1: Active Sequence Controls -->
+    <div class="control-panel hidden" id="sequencePanel">
+      <span class="step-text" id="stepCounter">Letter 1 of 6</span>
+      <button class="btn btn-next" id="nextBtn" type="button">NEXT</button>
+    </div>
+
+    <!-- Step 2: Word Guess Controls -->
+    <div class="control-panel hidden" id="guessPanel">
+      <span class="guess-prompt">What was the word?</span>
+      <input
+        type="text"
+        id="wordGuessInput"
+        class="guess-input"
+        placeholder="TYPE WORD"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+      />
+      <button class="btn btn-confirm" id="confirmBtn" type="button">CONFIRM</button>
+    </div>
+
+    <!-- Step 3: Word-by-Word Feedback Controls (Words 1–6) -->
+    <div class="control-panel hidden" id="wordFeedbackPanel">
+      <div class="result-banner" id="wordResultBanner"></div>
+      <button class="btn btn-next" id="nextWordBtn" type="button">NEXT WORD</button>
+    </div>
+  </footer>
+
+  <!-- Pop-Up Screen: "What did those words have in common?" + Result -->
+  <div class="category-modal-overlay hidden" id="categoryModalOverlay">
+    <div class="category-modal-card">
+      <!-- Question View -->
+      <div id="categoryQuestionView">
+        <h2 class="category-modal-title">What did those words have in common?</h2>
+        <div class="category-vertical-list" id="categoryOptionsContainer"></div>
+      </div>
+
+      <!-- Result View ("Correct!", "Try Again!", or Round Summary) -->
+      <div id="categoryOutcomeView" class="hidden">
+        <div class="final-outcome-heading" id="finalOutcomeHeading">Correct!</div>
+        <p class="final-outcome-subtext" id="finalOutcomeSubtext"></p>
+        <div class="final-modal-actions">
+          <button class="btn btn-again" id="playAgainBtn" type="button">Play Again</button>
+          <button class="btn btn-menu" id="mainMenuBtn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Overlay Canvas -->
+  <canvas id="confettiCanvas" class="hidden"></canvas>
+
+  <!-- =========================================================================
+       EDITABLE WORD LISTS DATABASE
+       How to edit in the future:
+       1. Add or remove comma-separated words under any [Category: ...] header.
+       2. Create new categories by adding a line like: [Category: Space & Science]
+       3. Add longer words (e.g., 9, 10, 11, or 12 letters)—the game automatically
+          detects word lengths and adds them to the Start Menu dropdown!
+       ========================================================================= -->
+  <script id="word-lists-database" type="text/plain">
+=== 8-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+anteater, antelope, bluebird, bullfrog, cardinal, chipmunk, elephant, flamingo, goldfish, hedgehog, kangaroo, mosquito, platypus, reindeer, scorpion, seahorse, squirrel, starfish, stingray, tortoise
+
+[Category: Food & Kitchen]
+broccoli, cinnamon, cucumber, dumpling, frosting, hazelnut, honeydew, lemonade, macaroni, meatball, mushroom, pancake, popsicle, sandwich, smoothie, tortilla, zucchini
+
+[Category: Nature & Weather]
+asteroid, blizzard, downpour, evergreen, foothills, hailstorm, hurricane, landmark, landslide, lightning, mountain, peninsula, raindrop, rainfall, sandbar, shoreline, snowfall, sunlight, sunshine, twilight, waterfall
+
+[Category: Objects & Tools]
+airplane, aquarium, backpack, bookcase, bracelet, calendar, computer, doorbell, envelope, flashlight, keyboard, mattress, necklace, notebook, ornament, painting, passport, scissors, suitcase, telescope, umbrella
+
+[Category: Sports & Games]
+athletic, backflip, baseball, bleachers, champion, climbing, exercise, football, goalpost, handball, marathon, overtime, playbook, practice, sideline, softball, swimming, teammate, tournament, wrestling
+
+=== 7-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+buffalo, cheetah, chicken, cricket, dolphin, firefly, gazelle, giraffe, gorilla, hamster, ladybug, leopard, lobster, manatee, narwhal, octopus, ostrich, panther, peacock, pelican, penguin, raccoon, rooster, sparrow, tadpole
+
+[Category: Food & Kitchen]
+apricot, avocado, biscuit, brownie, burrito, cabbage, caramel, chicken, coconut, cracker, cupcake, dessert, granola, ketchup, lasagna, lettuce, mustard, oatmeal, pancake, parsley, popcorn, pretzel, pumpkin, spinach, vanilla
+
+[Category: Nature & Weather]
+blossom, boulder, climate, cyclone, drought, eclipse, erosion, glacier, habitat, harvest, horizon, iceberg, monsoon, orchard, prairie, rainbow, redwood, savanna, shallow, sunrise, thunder, tornado, tsunami, volcano
+
+[Category: Objects & Tools]
+antenna, balloon, bandage, battery, bicycle, blanket, cabinet, charger, compass, curtain, cushion, diamond, doorway, dresser, lantern, mailbox, package, pajamas, picture, printer, scooter, stapler, sweater, toaster, trumpet, whistle
+
+[Category: Sports & Games]
+archery, athlete, bowling, camping, checker, cycling, dribble, fencing, fishing, fitness, frisbee, gymnast, jogging, referee, sailing, skating, stadium, surfing, uniform, victory
+
+=== 6-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+badger, beaver, beetle, bobcat, canary, cougar, donkey, falcon, ferret, gerbil, gopher, iguana, jackal, kitten, lizard, monkey, pigeon, puffin, rabbit, salmon, spider, turtle, walrus, weasel, wombat
+
+[Category: Food & Kitchen]
+almond, banana, biscuit, butter, carrot, celery, cereal, cheese, cherry, cookie, garlic, ginger, muffin, noodle, orange, peanut, pepper, pickle, potato, raisin, radish, salmon, shrimp, tomato, turkey, waffle, yogurt
+
+[Category: Nature & Weather]
+autumn, breeze, canyon, cavern, desert, flower, forest, galaxy, geyser, gravel, island, jungle, lagoon, meadow, meteor, pebble, planet, puddle, season, shadow, shower, spring, stream, summer, sunset, valley, winter
+
+[Category: Objects & Tools]
+anchor, basket, blanket, bottle, bucket, button, camera, candle, carpet, castle, closet, crayon, eraser, guitar, hammer, helmet, jacket, ladder, locker, magnet, mirror, napkin, paddle, pencil, pillow, pocket, puzzle, rocket, saddle, shovel, socket, statue, teapot, ticket, trophy, tunnel, violin, wallet, window, zipper
+
+[Category: Sports & Games]
+archery, bounce, bowling, diving, dribble, goalie, hiking, hockey, hurdle, karate, league, paddle, racket, runner, skiing, soccer, sprint, tennis
+
+=== 5-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+bison, camel, eagle, goose, hippo, horse, koala, lemur, llama, moose, mouse, otter, panda, puppy, shark, sheep, skunk, snail, snake, squid, tiger, whale, zebra
+
+[Category: Food & Kitchen]
+apple, bacon, bagel, berry, bread, candy, donut, flour, grape, honey, jelly, juice, lemon, mango, melon, olive, onion, pasta, peach, pizza, salad, sauce, spice, steak, sugar, toast, water
+
+[Category: Nature & Weather]
+beach, cloud, coast, coral, creek, earth, field, flame, flood, frost, grass, grove, marsh, ocean, plant, river, shell, sleet, space, stone, storm, swamp, trail, waves, woods
+
+[Category: Objects & Tools]
+alarm, badge, basket, bench, board, brick, broom, brush, chair, chalk, clock, couch, crown, flute, frame, globe, hinge, ladder, paper, pencil, phone, piano, plate, radio, ruler, scale, scarf, shirt, shoes, spoon, stamp, table, towel, train, truck, wheel
+
+[Category: Sports & Games]
+arena, catch, chess, coach, court, dodge, field, glove, medal, relay, score, skate, slide, sport, swing, throw, track
+
+=== 4-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+bear, bird, crab, crow, deer, dove, duck, fish, frog, goat, hawk, lamb, lion, mole, moth, mule, seal, swan, toad, wolf
+
+[Category: Food & Kitchen]
+beef, bowl, cake, corn, fork, meal, meat, milk, mint, pear, plum, rice, salt, soup, stew, taco, tuna
+
+[Category: Nature & Weather]
+cave, cloud, coal, dawn, dust, fern, hail, hill, lake, leaf, mist, moon, peak, pond, rain, rock, sand, snow, star, tree, wave, wind
+
+[Category: Objects & Tools]
+bell, belt, boat, book, boot, card, coat, coin, desk, door, drum, flag, game, gift, lamp, lock, nail, rope, ship, shoe, soap, sock, tent, tile, wall
+
+[Category: Action & Sports]
+dive, jump, kick, pass, race, ride, sail, sing, skip, swim, toss, walk, wave, zoom
+
+=== 3-LETTER WORDS (100 Words) ===
+
+[Category: Animals & Insects]
+ant, ape, bat, bee, boa, bug, cat, cod, cow, cub, dog, eel, elk, emu, fly, fox, hen, hog, owl, pig, pug, pup, ram, rat, yak
+
+[Category: Food & Kitchen]
+bun, cob, cup, dip, egg, fig, ham, jam, jug, lid, mug, nut, oat, oil, pan, pea, pie, pot, rye, tea, yam
+
+[Category: Nature & Weather]
+air, ash, bay, bud, dew, elm, fir, fog, hay, ice, ivy, log, mud, oak, pod, ray, sea, sky, sun, web
+
+[Category: Objects & Tools]
+axe, bag, bed, box, cap, car, fan, hat, ink, jar, jet, key, map, mat, mop, net, oar, pen, pin, rug, saw, ski, toy, van
+
+[Category: Body Parts]
+arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
+  </script>
+
+  <script>
+    (() => {
+      // Exact 12 player positions matching the diagram coordinates and team colors
+      const POSITIONS = [
+        // Left Team (Dark Blue #2b3a4a)
+        { id: "L-LD", label: "Left Defenseman (Blue)", x: 342, y: 178, color: "#2b3a4a" },
+        { id: "L-RD", label: "Right Defenseman (Blue)", x: 342, y: 432, color: "#2b3a4a" },
+        { id: "L-G",  label: "Goalie (Blue)", x: 160, y: 305, color: "#2b3a4a" },
+        { id: "L-LW", label: "Left Winger (Blue)", x: 529, y: 131, color: "#2b3a4a" },
+        { id: "L-C",  label: "Center (Blue)", x: 529, y: 305, color: "#2b3a4a" },
+        { id: "L-RW", label: "Right Winger (Blue)", x: 529, y: 484, color: "#2b3a4a" },
+
+        // Right Team (Crimson Red #b52b3b)
+        { id: "R-RD", label: "Right Defenseman (Red)", x: 778, y: 178, color: "#b52b3b" },
+        { id: "R-LD", label: "Left Defenseman (Red)", x: 778, y: 432, color: "#b52b3b" },
+        { id: "R-G",  label: "Goalie (Red)", x: 960, y: 305, color: "#b52b3b" },
+        { id: "R-RW", label: "Right Winger (Red)", x: 591, y: 131, color: "#b52b3b" },
+        { id: "R-C",  label: "Center (Red)", x: 591, y: 305, color: "#b52b3b" },
+        { id: "R-LW", label: "Left Winger (Red)", x: 591, y: 484, color: "#b52b3b" }
+      ];
+
+      /**
+       * Parses the human-editable word database at the bottom of this HTML file.
+       * Automatically groups words by their character length and category, and collects
+       * all distinct category names across every word length.
+       */
+      function parseWordDatabase() {
+        const rawEl = document.getElementById("word-lists-database");
+        const rawText = rawEl ? rawEl.textContent : "";
+        const lines = rawText.split(/\r?\n/);
+
+        const byLength = {};      // e.g. { 3: [ { word: "ANT", category: "Animals & Insects" }, ... ] }
+        const wordCategories = {}; // e.g. { "CHICKEN": Set(["Animals & Insects", "Food & Kitchen"]) }
+        const allCategoriesSet = new Set();
+
+        let currentCategory = "General";
+
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line) continue;
+
+          // Ignore section headers like === 8-LETTER WORDS (100 Words) === or # comments
+          if (line.startsWith("===") || line.startsWith("#") || line.startsWith("//")) {
+            continue;
+          }
+
+          // Match category headers: [Category: Animals & Insects]
+          const catMatch = line.match(/^\[Category:\s*(.+?)\]$/i);
+          if (catMatch) {
+            currentCategory = catMatch[1].trim();
+            allCategoriesSet.add(currentCategory);
+            continue;
+          }
+
+          // Otherwise treat as comma-separated list of words
+          const tokens = line.split(",");
+          for (const token of tokens) {
+            const cleanWord = token.trim().replace(/[^a-zA-Z]/g, "").toUpperCase();
+            if (!cleanWord) continue;
+
+            const len = cleanWord.length;
+            if (!byLength[len]) {
+              byLength[len] = [];
+            }
+
+            byLength[len].push({
+              word: cleanWord,
+              category: currentCategory
+            });
+
+            if (!wordCategories[cleanWord]) {
+              wordCategories[cleanWord] = new Set();
+            }
+            wordCategories[cleanWord].add(currentCategory);
+          }
+        }
+
+        return {
+          byLength,
+          wordCategories,
+          allCategories: Array.from(allCategoriesSet)
+        };
+      }
+
+      const WORD_DB = parseWordDatabase();
+
+      // DOM References
+      const playersLayer = document.getElementById("playersLayer");
+      const startOverlay = document.getElementById("startOverlay");
+      const difficultySelect = document.getElementById("difficultySelect");
+      const connectionSelect = document.getElementById("connectionSelect");
+      const playBtn = document.getElementById("playBtn");
+      const sequencePanel = document.getElementById("sequencePanel");
+      const stepCounter = document.getElementById("stepCounter");
+      const nextBtn = document.getElementById("nextBtn");
+      const guessPanel = document.getElementById("guessPanel");
+      const wordGuessInput = document.getElementById("wordGuessInput");
+      const confirmBtn = document.getElementById("confirmBtn");
+      const wordFeedbackPanel = document.getElementById("wordFeedbackPanel");
+      const wordResultBanner = document.getElementById("wordResultBanner");
+      const nextWordBtn = document.getElementById("nextWordBtn");
+      const categoryModalOverlay = document.getElementById("categoryModalOverlay");
+      const categoryQuestionView = document.getElementById("categoryQuestionView");
+      const categoryOutcomeView = document.getElementById("categoryOutcomeView");
+      const categoryOptionsContainer = document.getElementById("categoryOptionsContainer");
+      const finalOutcomeHeading = document.getElementById("finalOutcomeHeading");
+      const finalOutcomeSubtext = document.getElementById("finalOutcomeSubtext");
+      const playAgainBtn = document.getElementById("playAgainBtn");
+      const mainMenuBtn = document.getElementById("mainMenuBtn");
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const statusBadge = document.getElementById("statusBadge");
+      const headerRestartBtn = document.getElementById("headerRestartBtn");
+      const scoreBadge = document.getElementById("scoreBadge");
+
+      // Populate difficulty dropdown dynamically from the parsed word lengths (supports 3–8 and any future lengths added!)
+      function populateLengthDropdown() {
+        const availableLengths = Object.keys(WORD_DB.byLength)
+          .map((n) => parseInt(n, 10))
+          .filter((n) => n >= 3 && n <= POSITIONS.length)
+          .sort((a, b) => a - b);
+
+        if (availableLengths.length === 0) return;
+
+        const previousVal = parseInt(difficultySelect.value, 10) || 4;
+        difficultySelect.innerHTML = "";
+
+        availableLengths.forEach((len) => {
+          const opt = document.createElement("option");
+          opt.value = String(len);
+          opt.textContent = `${len} Letters`;
+          if (len === previousVal) {
+            opt.selected = true;
+          }
+          difficultySelect.appendChild(opt);
+        });
+      }
+
+      // Round & Game State (6 words per round from the same category)
+      const WORDS_PER_ROUND = 6;
+      let wordLength = 4;
+      let isConnectionEnabled = true;
+      let roundCategory = "";
+      let roundWordEntries = [];
+      let roundWordResults = [];
+      let currentWordIndex = 0;
+      let currentEntry = { word: "", category: "" };
+      let activeOrder = [];
+      let currentStep = 0;
+
+      // Score tracking
+      let roundWordWins = 0;
+      let totalRoundsCompleted = 0;
+      let confettiAnimId = null;
+
+      // Fisher-Yates shuffle helper
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // Create the 12 SVG player circle nodes once
+      function initBoardTokens() {
+        const svgNS = "http://www.w3.org/2000/svg";
+        playersLayer.innerHTML = "";
+
+        POSITIONS.forEach((pos, idx) => {
+          const g = document.createElementNS(svgNS, "g");
+          g.setAttribute("id", `pos-group-${idx}`);
+
+          // Main filled team circle
+          const circle = document.createElementNS(svgNS, "circle");
+          circle.setAttribute("cx", pos.x);
+          circle.setAttribute("cy", pos.y);
+          circle.setAttribute("r", "23");
+          circle.setAttribute("fill", pos.color);
+          circle.setAttribute("id", `circle-${idx}`);
+
+          // Letter text centered inside the circle
+          const letterText = document.createElementNS(svgNS, "text");
+          letterText.setAttribute("x", pos.x);
+          letterText.setAttribute("y", pos.y);
+          letterText.setAttribute("class", "token-letter");
+          letterText.setAttribute("id", `letter-${idx}`);
+          letterText.textContent = "";
+
+          // Small step-order badge shown only during end-of-word reveal
+          const badgeBg = document.createElementNS(svgNS, "circle");
+          badgeBg.setAttribute("cx", pos.x + 17);
+          badgeBg.setAttribute("cy", pos.y - 17);
+          badgeBg.setAttribute("r", "9.5");
+          badgeBg.setAttribute("fill", "#facc15");
+          badgeBg.setAttribute("stroke", "#1e293b");
+          badgeBg.setAttribute("stroke-width", "1.4");
+          badgeBg.setAttribute("id", `badge-bg-${idx}`);
+          badgeBg.setAttribute("visibility", "hidden");
+
+          const badgeTxt = document.createElementNS(svgNS, "text");
+          badgeTxt.setAttribute("x", pos.x + 17);
+          badgeTxt.setAttribute("y", pos.y - 17);
+          badgeTxt.setAttribute("class", "token-order-badge");
+          badgeTxt.setAttribute("id", `badge-txt-${idx}`);
+          badgeTxt.setAttribute("visibility", "hidden");
+
+          g.appendChild(circle);
+          g.appendChild(letterText);
+          g.appendChild(badgeBg);
+          g.appendChild(badgeTxt);
+          playersLayer.appendChild(g);
+        });
+      }
+
+      // Reset all 12 circles back to plain blue/red with no letters
+      function clearAllTokens() {
+        POSITIONS.forEach((_, idx) => {
+          const letterEl = document.getElementById(`letter-${idx}`);
+          const badgeBg = document.getElementById(`badge-bg-${idx}`);
+          const badgeTxt = document.getElementById(`badge-txt-${idx}`);
+          if (letterEl) letterEl.textContent = "";
+          if (badgeBg) badgeBg.setAttribute("visibility", "hidden");
+          if (badgeTxt) {
+            badgeTxt.setAttribute("visibility", "hidden");
+            badgeTxt.textContent = "";
+          }
+        });
+      }
+
+      // Pick 6 unique words from a single category of the chosen length
+      function buildRoundWordSet(len) {
+        let pool = WORD_DB.byLength[len] || WORD_DB.byLength[6] || [];
+        if (pool.length === 0) {
+          const allPools = Object.values(WORD_DB.byLength).flat();
+          pool = allPools.length > 0 ? allPools : [{ word: "HOCKEY", category: "Sports & Games" }];
+        }
+
+        // Group words by category for this word length
+        const byCat = {};
+        for (const item of pool) {
+          if (!byCat[item.category]) {
+            byCat[item.category] = [];
+          }
+          byCat[item.category].push(item);
+        }
+
+        const catNames = Object.keys(byCat);
+        const eligibleCats = catNames.filter((c) => byCat[c].length >= WORDS_PER_ROUND);
+        const candidateCats = eligibleCats.length > 0 ? eligibleCats : catNames;
+        const chosenCategory = candidateCats[Math.floor(Math.random() * candidateCats.length)];
+
+        const chosenWords = shuffleArray(byCat[chosenCategory]).slice(0, WORDS_PER_ROUND);
+        return {
+          category: chosenCategory,
+          entries: chosenWords
+        };
+      }
+
+      // Stop and clear any running confetti animation
+      function stopConfetti() {
+        if (confettiAnimId) {
+          cancelAnimationFrame(confettiAnimId);
+          confettiAnimId = null;
+        }
+        confettiCanvas.classList.add("hidden");
+        const ctx = confettiCanvas.getContext("2d");
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      // Launch celebratory confetti burst
+      function launchConfetti() {
+        stopConfetti();
+        confettiCanvas.classList.remove("hidden");
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+
+        const ctx = confettiCanvas.getContext("2d");
+        const colors = ["#2563eb", "#dc2626", "#16a34a", "#facc15", "#9333ea", "#f97316"];
+        const particles = Array.from({ length: 140 }, () => ({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vy: 2.6 + Math.random() * 4.2,
+          vx: -2 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vRot: -0.12 + Math.random() * 0.24
+        }));
+
+        const startTime = performance.now();
+        function frame(now) {
+          const elapsed = now - startTime;
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y > confettiCanvas.height + 20 && elapsed < 2600) {
+              p.y = -15;
+              p.x = Math.random() * confettiCanvas.width;
+            }
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+
+          if (elapsed < 4200) {
+            confettiAnimId = requestAnimationFrame(frame);
+          } else {
+            stopConfetti();
+          }
+        }
+        confettiAnimId = requestAnimationFrame(frame);
+      }
+
+      // Start or restart a 6-word round using the selected word length
+      function startNewGame() {
+        stopConfetti();
+        wordLength = parseInt(difficultySelect.value, 10) || 4;
+        isConnectionEnabled = connectionSelect.value === "on";
+        const roundSet = buildRoundWordSet(wordLength);
+        roundCategory = roundSet.category;
+        roundWordEntries = roundSet.entries;
+        roundWordResults = [];
+        currentWordIndex = 0;
+        roundWordWins = 0;
+
+        startOverlay.classList.add("hidden");
+        categoryModalOverlay.classList.add("hidden");
+        statusBadge.classList.remove("hidden");
+        headerRestartBtn.classList.remove("hidden");
+        scoreBadge.textContent = `Words: 0/${roundWordEntries.length} | Rounds: ${totalRoundsCompleted}`;
+
+        loadWordInRound(0);
+      }
+
+      // Load word `idx` (0 to 5) of the active round
+      function loadWordInRound(idx) {
+        currentWordIndex = idx;
+        currentEntry = roundWordEntries[idx];
+        wordLength = currentEntry.word.length;
+        activeOrder = shuffleArray([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).slice(0, wordLength);
+        currentStep = 0;
+
+        wordGuessInput.value = "";
+        wordGuessInput.maxLength = wordLength;
+        wordGuessInput.placeholder = `${wordLength} LETTERS`;
+
+        guessPanel.classList.add("hidden");
+        wordFeedbackPanel.classList.add("hidden");
+        sequencePanel.classList.remove("hidden");
+
+        statusBadge.textContent = `Word ${currentWordIndex + 1} of ${roundWordEntries.length}`;
+
+        renderCurrentStep();
+      }
+
+      // Return to the RINK RECALL start menu
+      function returnToMainMenu() {
+        stopConfetti();
+        clearAllTokens();
+        sequencePanel.classList.add("hidden");
+        guessPanel.classList.add("hidden");
+        wordFeedbackPanel.classList.add("hidden");
+        categoryModalOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        statusBadge.classList.add("hidden");
+        headerRestartBtn.classList.add("hidden");
+      }
+
+      // Display only the current step's letter inside its randomly assigned circle
+      function renderCurrentStep() {
+        clearAllTokens();
+
+        if (currentStep < wordLength) {
+          const targetPosIndex = activeOrder[currentStep];
+          const letter = currentEntry.word[currentStep];
+
+          const letterEl = document.getElementById(`letter-${targetPosIndex}`);
+          letterEl.textContent = letter;
+
+          stepCounter.textContent = `Word ${currentWordIndex + 1}/${roundWordEntries.length} • Letter ${currentStep + 1} of ${wordLength}`;
+          nextBtn.textContent = currentStep === wordLength - 1 ? "FINISH" : "NEXT";
+        } else {
+          // All letters have appeared and disappeared
+          sequencePanel.classList.add("hidden");
+          guessPanel.classList.remove("hidden");
+          statusBadge.textContent = `Word ${currentWordIndex + 1} of ${roundWordEntries.length} — Enter Word`;
+          // Clear any leftover focus and focus the guess input cleanly
+          if (document.activeElement && document.activeElement !== document.body) {
+            document.activeElement.blur();
+          }
+          setTimeout(() => wordGuessInput.focus(), 20);
+        }
+      }
+
+      // Advance to the next random position
+      function handleNext() {
+        if (currentStep < wordLength) {
+          currentStep += 1;
+          renderCurrentStep();
+        }
+      }
+
+      // Reveal full word across the used positions with sequence numbers
+      function revealFullWordOnRink() {
+        activeOrder.forEach((posIndex, orderIdx) => {
+          const letterEl = document.getElementById(`letter-${posIndex}`);
+          const badgeBg = document.getElementById(`badge-bg-${posIndex}`);
+          const badgeTxt = document.getElementById(`badge-txt-${posIndex}`);
+
+          letterEl.textContent = currentEntry.word[orderIdx];
+          badgeBg.setAttribute("visibility", "visible");
+          badgeTxt.setAttribute("visibility", "visible");
+          badgeTxt.textContent = String(orderIdx + 1);
+        });
+      }
+
+      // Handle user's word guess submission (words 1 to 6)
+      function handleConfirmGuess() {
+        const rawGuess = wordGuessInput.value.trim().toUpperCase();
+        if (!rawGuess) {
+          wordGuessInput.focus();
+          return;
+        }
+
+        const isWordCorrect = rawGuess === currentEntry.word;
+        if (isWordCorrect) {
+          roundWordWins += 1;
+        }
+
+        roundWordResults.push({
+          word: currentEntry.word,
+          guess: rawGuess,
+          correct: isWordCorrect
+        });
+
+        scoreBadge.textContent = `Words: ${roundWordWins}/${roundWordEntries.length} | Rounds: ${totalRoundsCompleted}`;
+        revealFullWordOnRink();
+
+        guessPanel.classList.add("hidden");
+        wordFeedbackPanel.classList.remove("hidden");
+
+        wordResultBanner.className = "result-banner " + (isWordCorrect ? "result-correct" : "result-wrong");
+        wordResultBanner.textContent = isWordCorrect
+          ? `✅ Word ${currentWordIndex + 1}/${roundWordEntries.length}: Correct! (${currentEntry.word})`
+          : `❌ Word ${currentWordIndex + 1}/${roundWordEntries.length}: You guessed "${rawGuess}" — it was ${currentEntry.word}.`;
+
+        const isLastWord = currentWordIndex >= roundWordEntries.length - 1;
+        if (isLastWord) {
+          nextWordBtn.textContent = isConnectionEnabled ? "FINAL QUESTION" : "FINISH ROUND";
+        } else {
+          nextWordBtn.textContent = "NEXT WORD";
+        }
+      }
+
+      // Move to the next word in the 6-word round, or open the Category / Summary Pop-Up Screen
+      function handleNextWord() {
+        if (currentWordIndex < roundWordEntries.length - 1) {
+          loadWordInRound(currentWordIndex + 1);
+        } else if (isConnectionEnabled) {
+          showCategoryModal();
+        } else {
+          showSimpleRoundSummary();
+        }
+      }
+
+      // Show a clean, confetti-free summary modal when "Can you guess the connection?" is Off
+      function showSimpleRoundSummary() {
+        totalRoundsCompleted += 1;
+        scoreBadge.textContent = `Words: ${roundWordWins}/${roundWordEntries.length} | Rounds: ${totalRoundsCompleted}`;
+
+        wordFeedbackPanel.classList.add("hidden");
+        categoryQuestionView.classList.add("hidden");
+        categoryOutcomeView.classList.remove("hidden");
+
+        finalOutcomeHeading.textContent = "Round Complete!";
+        finalOutcomeHeading.className = "final-outcome-heading";
+        finalOutcomeHeading.style.color = "var(--team-blue)";
+        finalOutcomeSubtext.textContent = `Great job on the ice! You guessed ${roundWordWins} out of ${roundWordEntries.length} correct!`;
+
+        categoryModalOverlay.classList.remove("hidden");
+      }
+
+      // Show the vertical Pop-Up Screen asking "What did those words have in common?" (without displaying the words)
+      function showCategoryModal() {
+        wordFeedbackPanel.classList.add("hidden");
+        categoryOutcomeView.classList.add("hidden");
+        categoryQuestionView.classList.remove("hidden");
+        finalOutcomeHeading.style.color = "";
+
+        // Pick 3 random distractor categories from across ALL word-length categories
+        const distractorPool = WORD_DB.allCategories.filter((cat) => cat !== roundCategory);
+        const chosenDistractors = shuffleArray(distractorPool).slice(0, 3);
+        const options = shuffleArray([roundCategory, ...chosenDistractors]);
+
+        categoryOptionsContainer.innerHTML = "";
+        options.forEach((catName) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-category-vertical";
+          btn.textContent = catName;
+          btn.addEventListener("click", () => handleCategoryChoice(catName));
+          categoryOptionsContainer.appendChild(btn);
+        });
+
+        categoryModalOverlay.classList.remove("hidden");
+      }
+
+      // Evaluate the final category choice -> Confetti + "Correct!" or "Try Again!"
+      function handleCategoryChoice(selectedCategory) {
+        totalRoundsCompleted += 1;
+        const isCategoryCorrect = selectedCategory === roundCategory;
+
+        scoreBadge.textContent = `Words: ${roundWordWins}/${roundWordEntries.length} | Rounds: ${totalRoundsCompleted}`;
+
+        categoryQuestionView.classList.add("hidden");
+        categoryOutcomeView.classList.remove("hidden");
+
+        if (isCategoryCorrect) {
+          finalOutcomeHeading.textContent = "Correct!";
+          finalOutcomeHeading.className = "final-outcome-heading outcome-correct";
+          finalOutcomeSubtext.textContent = `All 6 words belong to "${roundCategory}". You guessed ${roundWordWins} of ${roundWordEntries.length} words!`;
+          launchConfetti();
+        } else {
+          finalOutcomeHeading.textContent = "So close!";
+          finalOutcomeHeading.className = "final-outcome-heading outcome-wrong";
+          finalOutcomeSubtext.textContent = `You picked "${selectedCategory}", but those 6 words belong to "${roundCategory}".`;
+        }
+      }
+
+      // Event Listeners
+      playBtn.addEventListener("click", startNewGame);
+      nextBtn.addEventListener("click", handleNext);
+      confirmBtn.addEventListener("click", handleConfirmGuess);
+      nextWordBtn.addEventListener("click", handleNextWord);
+      playAgainBtn.addEventListener("click", startNewGame);
+      mainMenuBtn.addEventListener("click", returnToMainMenu);
+      headerRestartBtn.addEventListener("click", returnToMainMenu);
+
+      wordGuessInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          handleConfirmGuess();
+        }
+      });
+
+      // Global Enter & Space key flow so you can keep your hands on the keyboard through the entire word & round
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+
+        // 1. Stepping through letters during the sequence
+        if (!sequencePanel.classList.contains("hidden")) {
+          e.preventDefault();
+          handleNext();
+          return;
+        }
+
+        // 2. Typing the word guess (works even if input wasn't focused yet)
+        if (!guessPanel.classList.contains("hidden")) {
+          e.preventDefault();
+          if (document.activeElement !== wordGuessInput) {
+            wordGuessInput.focus();
+          }
+          handleConfirmGuess();
+          return;
+        }
+
+        // 3. Advancing after seeing word feedback ("NEXT WORD" / "FINAL QUESTION" / "FINISH ROUND")
+        if (!wordFeedbackPanel.classList.contains("hidden")) {
+          e.preventDefault();
+          handleNextWord();
+        }
+      });
+
+      // Initialize dropdown & blank rink player circles
+      populateLengthDropdown();
+      initBoardTokens();
+    })();
+  </script>
+</body>
+</html>
