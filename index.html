@@ -21,6 +21,7 @@
       --accent-red: #dc2626;
       --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.08);
       --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+      --token-letter-size: 16pt;
     }
 
     * {
@@ -152,8 +153,9 @@
       fill: none;
     }
 
+    /* ONLY affects the letters appearing & disappearing inside player tokens */
     .token-letter {
-      font-size: 21px;
+      font-size: var(--token-letter-size);
       font-weight: 800;
       fill: #ffffff;
       text-anchor: middle;
@@ -193,6 +195,7 @@
     }
 
     .menu-box {
+      position: relative;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 20px;
@@ -201,6 +204,68 @@
       width: 100%;
       text-align: center;
       box-shadow: var(--shadow-lg);
+    }
+
+    /* Settings Cogwheel Button on Main Menu */
+    .btn-settings-cog {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.2s ease, color 0.15s ease;
+    }
+
+    .btn-settings-cog:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+      transform: rotate(35deg);
+    }
+
+    .btn-settings-cog:active {
+      transform: rotate(35deg) scale(0.95);
+    }
+
+    /* Advanced Options Modal */
+    .advanced-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 55;
+      padding: 20px;
+      animation: fadeInOverlay 0.2s ease-out;
+    }
+
+    .advanced-modal-card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 22px;
+      padding: 30px 32px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+    }
+
+    .advanced-modal-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--team-blue);
+      margin-bottom: 18px;
+      letter-spacing: 0.02em;
     }
 
     .menu-box h1 {
@@ -279,12 +344,6 @@
       border: 1px solid #e2e8f0;
     }
 
-    .category-panel {
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px 22px;
-    }
-
     /* Full-Screen Category Pop-Up Modal */
     .category-modal-overlay {
       position: fixed;
@@ -322,27 +381,8 @@
       font-size: 1.45rem;
       font-weight: 800;
       color: var(--team-blue);
-      margin-bottom: 10px;
+      margin-bottom: 18px;
       line-height: 1.3;
-    }
-
-    .guessed-words-recap {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      margin-bottom: 22px;
-    }
-
-    .recap-chip {
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      color: #1e293b;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      padding: 4px 10px;
-      border-radius: 999px;
     }
 
     .category-vertical-list {
@@ -471,22 +511,6 @@
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
     }
 
-    .btn-category {
-      background: #f8fafc;
-      color: #1e293b;
-      border: 2px solid #cbd5e1;
-      padding: 10px 18px;
-      font-size: 0.94rem;
-      font-weight: 700;
-      border-radius: 11px;
-    }
-
-    .btn-category:hover {
-      background: #eff6ff;
-      border-color: #2563eb;
-      color: #1d4ed8;
-    }
-
     .btn-again {
       background: #0f172a;
       color: #ffffff;
@@ -541,13 +565,6 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
     }
 
-    .result-details {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      align-items: center;
-    }
-
     .result-banner {
       font-size: 0.96rem;
       font-weight: 800;
@@ -566,14 +583,6 @@
       background: #ffedd5;
       color: #c2410c;
       border: 1px solid #fdba74;
-    }
-
-    .result-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
     }
 
     @media (max-width: 700px) {
@@ -619,6 +628,20 @@
       <!-- Start Menu Overlay -->
       <div class="start-overlay" id="startOverlay">
         <div class="menu-box">
+          <!-- Settings Cogwheel Button -->
+          <button
+            class="btn-settings-cog"
+            id="openSettingsBtn"
+            type="button"
+            title="Advanced Options"
+            aria-label="Open Advanced Options"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
           <h1>RINK RECALL</h1>
           <p>
             Watch the player positions on the ice reveal one letter at a time in random spots.
@@ -800,7 +823,7 @@
   <footer class="bottom-controls">
     <!-- Step 1: Active Sequence Controls -->
     <div class="control-panel hidden" id="sequencePanel">
-      <span class="step-text" id="stepCounter">Letter 1 of 6</span>
+      <span class="step-text" id="stepCounter">Letter 1 of 4</span>
       <button class="btn btn-next" id="nextBtn" type="button">NEXT</button>
     </div>
 
@@ -826,6 +849,37 @@
     </div>
   </footer>
 
+  <!-- Advanced Options Pop-Up Modal -->
+  <div class="advanced-modal-overlay hidden" id="advancedModalOverlay">
+    <div class="advanced-modal-card">
+      <h2 class="advanced-modal-title">Advanced Options</h2>
+      <div class="difficulty-group">
+        <label class="difficulty-label" for="letterSizeSelect">Letter Size</label>
+        <select id="letterSizeSelect" class="difficulty-select">
+          <option value="2">20/20</option>
+          <option value="2.5">20/25</option>
+          <option value="3">20/30</option>
+          <option value="4">20/40</option>
+          <option value="5">20/50</option>
+          <option value="6">20/60</option>
+          <option value="7">20/70</option>
+          <option value="8">20/80</option>
+          <option value="10">20/100</option>
+          <option value="12.5">20/125</option>
+          <option value="16" selected>20/160</option>
+          <option value="20">20/200</option>
+          <option value="25">20/250</option>
+          <option value="30">20/300</option>
+          <option value="40">20/400</option>
+          <option value="50">20/500</option>
+          <option value="60">20/600</option>
+          <option value="80">20/800</option>
+        </select>
+      </div>
+      <button class="btn btn-again" id="closeSettingsBtn" type="button">Done</button>
+    </div>
+  </div>
+
   <!-- Pop-Up Screen: "What did those words have in common?" + Result -->
   <div class="category-modal-overlay hidden" id="categoryModalOverlay">
     <div class="category-modal-card">
@@ -835,7 +889,7 @@
         <div class="category-vertical-list" id="categoryOptionsContainer"></div>
       </div>
 
-      <!-- Result View ("Correct!", "Try Again!", or Round Summary) -->
+      <!-- Result View ("Correct!", "So close!", or Round Summary) -->
       <div id="categoryOutcomeView" class="hidden">
         <div class="final-outcome-heading" id="finalOutcomeHeading">Correct!</div>
         <p class="final-outcome-subtext" id="finalOutcomeSubtext"></p>
@@ -993,8 +1047,8 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
         const rawText = rawEl ? rawEl.textContent : "";
         const lines = rawText.split(/\r?\n/);
 
-        const byLength = {};      // e.g. { 3: [ { word: "ANT", category: "Animals & Insects" }, ... ] }
-        const wordCategories = {}; // e.g. { "CHICKEN": Set(["Animals & Insects", "Food & Kitchen"]) }
+        const byLength = {};
+        const wordCategories = {};
         const allCategoriesSet = new Set();
 
         let currentCategory = "General";
@@ -1003,12 +1057,10 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
           const line = rawLine.trim();
           if (!line) continue;
 
-          // Ignore section headers like === 8-LETTER WORDS (100 Words) === or # comments
           if (line.startsWith("===") || line.startsWith("#") || line.startsWith("//")) {
             continue;
           }
 
-          // Match category headers: [Category: Animals & Insects]
           const catMatch = line.match(/^\[Category:\s*(.+?)\]$/i);
           if (catMatch) {
             currentCategory = catMatch[1].trim();
@@ -1016,7 +1068,6 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
             continue;
           }
 
-          // Otherwise treat as comma-separated list of words
           const tokens = line.split(",");
           for (const token of tokens) {
             const cleanWord = token.trim().replace(/[^a-zA-Z]/g, "").toUpperCase();
@@ -1051,6 +1102,10 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
       // DOM References
       const playersLayer = document.getElementById("playersLayer");
       const startOverlay = document.getElementById("startOverlay");
+      const openSettingsBtn = document.getElementById("openSettingsBtn");
+      const advancedModalOverlay = document.getElementById("advancedModalOverlay");
+      const letterSizeSelect = document.getElementById("letterSizeSelect");
+      const closeSettingsBtn = document.getElementById("closeSettingsBtn");
       const difficultySelect = document.getElementById("difficultySelect");
       const connectionSelect = document.getElementById("connectionSelect");
       const playBtn = document.getElementById("playBtn");
@@ -1076,7 +1131,13 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
       const headerRestartBtn = document.getElementById("headerRestartBtn");
       const scoreBadge = document.getElementById("scoreBadge");
 
-      // Populate difficulty dropdown dynamically from the parsed word lengths (supports 3–8 and any future lengths added!)
+      // Apply selected Snellen Letter Size (20/20 = 2pt up to 20/800 = 80pt) ONLY to rink token letters
+      function applyTokenLetterSize() {
+        const ptValue = parseFloat(letterSizeSelect.value) || 16;
+        document.documentElement.style.setProperty("--token-letter-size", `${ptValue}pt`);
+      }
+
+      // Populate difficulty dropdown dynamically from the parsed word lengths
       function populateLengthDropdown() {
         const availableLengths = Object.keys(WORD_DB.byLength)
           .map((n) => parseInt(n, 10))
@@ -1200,7 +1261,6 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
           pool = allPools.length > 0 ? allPools : [{ word: "HOCKEY", category: "Sports & Games" }];
         }
 
-        // Group words by category for this word length
         const byCat = {};
         for (const item of pool) {
           if (!byCat[item.category]) {
@@ -1286,6 +1346,7 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
       // Start or restart a 6-word round using the selected word length
       function startNewGame() {
         stopConfetti();
+        advancedModalOverlay.classList.add("hidden");
         wordLength = parseInt(difficultySelect.value, 10) || 4;
         isConnectionEnabled = connectionSelect.value === "on";
         const roundSet = buildRoundWordSet(wordLength);
@@ -1333,6 +1394,7 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
         guessPanel.classList.add("hidden");
         wordFeedbackPanel.classList.add("hidden");
         categoryModalOverlay.classList.add("hidden");
+        advancedModalOverlay.classList.add("hidden");
         startOverlay.classList.remove("hidden");
         statusBadge.classList.add("hidden");
         headerRestartBtn.classList.add("hidden");
@@ -1356,7 +1418,6 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
           sequencePanel.classList.add("hidden");
           guessPanel.classList.remove("hidden");
           statusBadge.textContent = `Word ${currentWordIndex + 1} of ${roundWordEntries.length} — Enter Word`;
-          // Clear any leftover focus and focus the guess input cleanly
           if (document.activeElement && document.activeElement !== document.body) {
             document.activeElement.blur();
           }
@@ -1452,14 +1513,13 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
         categoryModalOverlay.classList.remove("hidden");
       }
 
-      // Show the vertical Pop-Up Screen asking "What did those words have in common?" (without displaying the words)
+      // Show the vertical Pop-Up Screen asking "What did those words have in common?"
       function showCategoryModal() {
         wordFeedbackPanel.classList.add("hidden");
         categoryOutcomeView.classList.add("hidden");
         categoryQuestionView.classList.remove("hidden");
         finalOutcomeHeading.style.color = "";
 
-        // Pick 3 random distractor categories from across ALL word-length categories
         const distractorPool = WORD_DB.allCategories.filter((cat) => cat !== roundCategory);
         const chosenDistractors = shuffleArray(distractorPool).slice(0, 3);
         const options = shuffleArray([roundCategory, ...chosenDistractors]);
@@ -1477,7 +1537,7 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
         categoryModalOverlay.classList.remove("hidden");
       }
 
-      // Evaluate the final category choice -> Confetti + "Correct!" or "Try Again!"
+      // Evaluate the final category choice -> Confetti + "Correct!" or "So close!"
       function handleCategoryChoice(selectedCategory) {
         totalRoundsCompleted += 1;
         const isCategoryCorrect = selectedCategory === roundCategory;
@@ -1499,7 +1559,24 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
         }
       }
 
-      // Event Listeners
+      // Settings Modal Handlers
+      openSettingsBtn.addEventListener("click", () => {
+        advancedModalOverlay.classList.remove("hidden");
+      });
+
+      closeSettingsBtn.addEventListener("click", () => {
+        advancedModalOverlay.classList.add("hidden");
+      });
+
+      advancedModalOverlay.addEventListener("click", (e) => {
+        if (e.target === advancedModalOverlay) {
+          advancedModalOverlay.classList.add("hidden");
+        }
+      });
+
+      letterSizeSelect.addEventListener("change", applyTokenLetterSize);
+
+      // Game Event Listeners
       playBtn.addEventListener("click", startNewGame);
       nextBtn.addEventListener("click", handleNext);
       confirmBtn.addEventListener("click", handleConfirmGuess);
@@ -1519,6 +1596,7 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
       // Global Enter & Space key flow so you can keep your hands on the keyboard through the entire word & round
       document.addEventListener("keydown", (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
+        if (!advancedModalOverlay.classList.contains("hidden")) return;
 
         // 1. Stepping through letters during the sequence
         if (!sequencePanel.classList.contains("hidden")) {
@@ -1527,7 +1605,7 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
           return;
         }
 
-        // 2. Typing the word guess (works even if input wasn't focused yet)
+        // 2. Typing the word guess
         if (!guessPanel.classList.contains("hidden")) {
           e.preventDefault();
           if (document.activeElement !== wordGuessInput) {
@@ -1537,15 +1615,16 @@ arm, ear, eye, gum, hip, jaw, lap, leg, lip, rib, toe
           return;
         }
 
-        // 3. Advancing after seeing word feedback ("NEXT WORD" / "FINAL QUESTION" / "FINISH ROUND")
+        // 3. Advancing after seeing word feedback
         if (!wordFeedbackPanel.classList.contains("hidden")) {
           e.preventDefault();
           handleNextWord();
         }
       });
 
-      // Initialize dropdown & blank rink player circles
+      // Initialize dropdown, Snellen letter size, & blank rink player circles
       populateLengthDropdown();
+      applyTokenLetterSize();
       initBoardTokens();
     })();
   </script>
